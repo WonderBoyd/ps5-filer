@@ -1,0 +1,84 @@
+name: Build PS5Filer
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux:
+    name: Linux Build & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config libsdl2-dev libfreetype-dev python3
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+  ps5:
+    name: PS5 Cross-Build (prospero-clang)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 cmake pkg-config python3 wget tar zip file
+
+      - name: Cache PacBrew SDK
+        id: cache-pacbrew
+        uses: actions/cache@v4
+        with:
+          path: ps5-payload-dev.tar.gz
+          key: pacbrew-v0.41.1
+
+      - name: Download PacBrew SDK
+        if: steps.cache-pacbrew.outputs.cache-hit != 'true'
+        run: |
+          wget -q -O ps5-payload-dev.tar.gz \
+            https://github.com/ps5-payload-dev/pacbrew-repo/releases/download/v0.41.1/ps5-payload-dev.tar.gz
+
+      - name: Extract PacBrew SDK
+        run: sudo tar -xzf ps5-payload-dev.tar.gz -C /
+
+      - name: Configure for PS5
+        run: /opt/ps5-payload-sdk/bin/prospero-cmake -B build-ps5 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build PS5 ELF
+        run: cmake --build build-ps5 -j"$(nproc)"
+
+      - name: Verify ELF and package websrv bundle
+        run: |
+          file build-ps5/ps5filer.elf
+          mkdir -p dist/PS5Filer/sce_sys
+          cp build-ps5/ps5filer.elf dist/PS5Filer/eboot.elf
+          cp assets/icon0.png dist/PS5Filer/sce_sys/icon0.png
+          cp websrv/homebrew.js dist/PS5Filer/homebrew.js
+          (cd dist && zip -r PS5Filer-websrv.zip PS5Filer)
+
+      - name: Upload PS5 ELF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5filer-elf
+          path: build-ps5/ps5filer.elf
+
+      - name: Upload websrv package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS5Filer-websrv
+          path: dist/PS5Filer-websrv.zip

@@ -1,0 +1,82 @@
+cmake_minimum_required(VERSION 3.16)
+project(ps5filer LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+set(IS_PS5_TARGET OFF)
+if(PROSPERO OR PS5)
+    set(IS_PS5_TARGET ON)
+endif()
+
+add_compile_options(-Wall -Wextra -Werror=implicit-function-declaration)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(PkgConfig REQUIRED)
+find_package(Threads REQUIRED)
+
+pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
+
+set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${GENERATED_DIR}")
+
+function(embed_font INPUT_FILE BASE_NAME SYMBOL_NAME OUT_C_VAR OUT_H_VAR)
+    set(OUT_C "${GENERATED_DIR}/${BASE_NAME}.c")
+    set(OUT_H "${GENERATED_DIR}/${BASE_NAME}.h")
+    add_custom_command(
+        OUTPUT "${OUT_C}" "${OUT_H}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_asset.py"
+                "${INPUT_FILE}" "${OUT_C}" "${OUT_H}" "${SYMBOL_NAME}"
+        DEPENDS "${INPUT_FILE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_asset.py"
+        COMMENT "Embedding ${BASE_NAME}"
+        VERBATIM
+    )
+    set(${OUT_C_VAR} "${OUT_C}" PARENT_SCOPE)
+    set(${OUT_H_VAR} "${OUT_H}" PARENT_SCOPE)
+endfunction()
+
+embed_font(
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/LiberationSans-Regular.ttf"
+    "embedded_font_sans"
+    "g_font_sans_data"
+    FONT_SANS_C
+    FONT_SANS_H
+)
+
+embed_font(
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/LiberationMono-Regular.ttf"
+    "embedded_font_mono"
+    "g_font_mono_data"
+    FONT_MONO_C
+    FONT_MONO_H
+)
+
+add_executable(ps5filer
+    src/main.c
+    "${FONT_SANS_C}"
+    "${FONT_SANS_H}"
+    "${FONT_MONO_C}"
+    "${FONT_MONO_H}"
+)
+
+target_include_directories(ps5filer PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${GENERATED_DIR}"
+)
+
+target_link_libraries(ps5filer PRIVATE
+    PkgConfig::SDL2
+    PkgConfig::FREETYPE
+    Threads::Threads
+)
+
+if(IS_PS5_TARGET)
+    set_target_properties(ps5filer PROPERTIES OUTPUT_NAME "ps5filer.elf")
+    target_compile_definitions(ps5filer PRIVATE PS5FILER_PS5=1)
+    target_link_libraries(ps5filer PRIVATE kernel_sys m)
+else()
+    target_link_libraries(ps5filer PRIVATE m)
+    include(CTest)
+endif()

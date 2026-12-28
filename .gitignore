@@ -1,0 +1,8 @@
+build/
+build-ps5/
+dist/
+*.o
+*.elf
+*.bmp
+*.log
+.DS_Store
