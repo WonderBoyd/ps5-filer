@@ -126,8 +126,9 @@ UiAction input_translate_event(InputState *in, const SDL_Event *ev, bool text_mo
         case SDL_CONTROLLER_BUTTON_Y:
             return ACT_MENU; // Triangle
         case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+            return ACT_L1; // L1
         case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
-            return ACT_SWITCH_PANE; // L1 / R1
+            return ACT_R1; // R1
         case SDL_CONTROLLER_BUTTON_START:
             return ACT_OPTIONS; // Options
         default:
@@ -219,6 +220,10 @@ UiAction input_translate_event(InputState *in, const SDL_Event *ev, bool text_mo
             return ACT_BACK;
         case SDLK_BACKSPACE:
             return text_mode ? ACT_NONE : ACT_BACK;
+        case SDLK_LEFTBRACKET:
+            return text_mode ? ACT_NONE : ACT_L1;
+        case SDLK_RIGHTBRACKET:
+            return text_mode ? ACT_NONE : ACT_R1;
         case SDLK_TAB:
             return ACT_SWITCH_PANE;
         case SDLK_SPACE:

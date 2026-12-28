@@ -51,6 +51,14 @@ embed_font(
 )
 
 embed_font(
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/LiberationSans-Bold.ttf"
+    "embedded_font_sans_bold"
+    "g_font_sans_bold_data"
+    FONT_SANS_BOLD_C
+    FONT_SANS_BOLD_H
+)
+
+embed_font(
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/LiberationMono-Regular.ttf"
     "embedded_font_mono"
     "g_font_mono_data"
@@ -97,12 +105,15 @@ endif()
 add_executable(ps5filer
     src/main.c
     src/ui/font.c
+    src/ui/glyphs.c
     src/ui/input.c
     src/ui/image.c
     src/ui/app.c
     src/ui/render.c
     "${FONT_SANS_C}"
     "${FONT_SANS_H}"
+    "${FONT_SANS_BOLD_C}"
+    "${FONT_SANS_BOLD_H}"
     "${FONT_MONO_C}"
     "${FONT_MONO_H}"
 )

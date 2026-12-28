@@ -15,8 +15,11 @@ typedef struct UiTheme {
     SDL_Color row_cursor_inactive;
     SDL_Color border;
     SDL_Color border_active;
+    SDL_Color focus_ring;
+    SDL_Color bar_track;
     SDL_Color text;
     SDL_Color text_dim;
+    SDL_Color text_muted;
     SDL_Color accent;
     SDL_Color cyan;
     SDL_Color green;
@@ -42,8 +45,11 @@ static inline const UiTheme *ui_get_theme(int theme_id) {
             .row_cursor_inactive = {28, 44, 72, 255},
             .border = {40, 56, 82, 255},
             .border_active = {58, 140, 255, 255},
+            .focus_ring = {164, 216, 255, 255},
+            .bar_track = {11, 17, 29, 255},
             .text = {234, 241, 252, 255},
-            .text_dim = {146, 164, 194, 255},
+            .text_dim = {166, 184, 214, 255},
+            .text_muted = {118, 136, 168, 255},
             .accent = {66, 153, 255, 255},
             .cyan = {62, 212, 224, 255},
             .green = {66, 211, 132, 255},
@@ -66,8 +72,11 @@ static inline const UiTheme *ui_get_theme(int theme_id) {
             .row_cursor_inactive = {22, 28, 38, 255},
             .border = {36, 42, 54, 255},
             .border_active = {74, 166, 255, 255},
+            .focus_ring = {186, 228, 255, 255},
+            .bar_track = {20, 24, 34, 255},
             .text = {242, 246, 252, 255},
-            .text_dim = {148, 158, 176, 255},
+            .text_dim = {168, 178, 196, 255},
+            .text_muted = {116, 126, 144, 255},
             .accent = {74, 166, 255, 255},
             .cyan = {68, 224, 236, 255},
             .green = {72, 220, 136, 255},
@@ -90,8 +99,11 @@ static inline const UiTheme *ui_get_theme(int theme_id) {
             .row_cursor_inactive = {66, 71, 82, 255},
             .border = {82, 88, 102, 255},
             .border_active = {132, 174, 226, 255},
+            .focus_ring = {214, 232, 252, 255},
+            .bar_track = {32, 36, 44, 255},
             .text = {238, 240, 244, 255},
-            .text_dim = {172, 178, 190, 255},
+            .text_dim = {188, 194, 206, 255},
+            .text_muted = {142, 148, 160, 255},
             .accent = {122, 168, 224, 255},
             .cyan = {98, 206, 214, 255},
             .green = {92, 208, 140, 255},

@@ -16,7 +16,7 @@
 
 #define LOGICAL_W        1920
 #define LOGICAL_H        1080
-#define VISIBLE_ROWS     16
+#define VISIBLE_ROWS     12
 #define VIEWER_MAX_BYTES (64 * 1024)
 #define MAX_BOOKMARKS    12
 #define MAX_JOBS_VIEW    32
@@ -58,11 +58,11 @@ typedef enum MenuActionId {
     MENU_SEND_TORRENT,
     MENU_PROPS,
     MENU_FILTER,
-    MENU_VIEW_FILE,
     MENU_TORBOX,
     MENU_TRANSFERS,
-    MENU_SETTINGS,
     MENU_FTP_PANEL,
+    MENU_VIEW_FILE,
+    MENU_SETTINGS,
     MENU_TOGGLE_HIDDEN,
     MENU_CYCLE_SORT,
     MENU_REFRESH,
@@ -179,6 +179,7 @@ typedef struct AppState {
     int jobs_queued;
     uint64_t last_seen_job_mut;
     size_t transfers_cursor;
+    size_t transfers_scroll;
 
     ControlApi *api;
     volatile int reload_config_flag;

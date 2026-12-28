@@ -8,6 +8,7 @@
 #include "platform/platform.h"
 #include "ui/app.h"
 #include "ui/font.h"
+#include "ui/glyphs.h"
 #include "ui/input.h"
 
 static bool save_screenshot(SDL_Renderer *renderer, const char *path) {
@@ -92,6 +93,13 @@ int main(int argc, char *argv[]) {
         SDL_Quit();
         return 1;
     }
+    if (!ui_glyphs_init(renderer)) {
+        ui_font_shutdown();
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
 
     InputState input;
     input_init(&input);
@@ -138,6 +146,7 @@ int main(int argc, char *argv[]) {
 
     app_shutdown(&app);
     input_shutdown(&input);
+    ui_glyphs_shutdown();
     ui_font_shutdown();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

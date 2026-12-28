@@ -89,7 +89,7 @@ static void apply_curl_tls(CURL *curl, const char *url) {
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 8L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "PS5Filer/0.2.0");
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "PS5Filer/0.3.0");
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     if (url && strncasecmp(url, "https://", 8) == 0) {
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);

@@ -1,6 +1,12 @@
-# PS5Filer (v0.2.0)
+# PS5Filer (v0.3.0)
 
 A native **PlayStation 5** (and Linux desktop) graphical dual-pane file browser with a built-in multi-client FTP server, **TorBox v1 cloud downloader**, sequential background transfer queue, safe **libarchive** extraction, **PNG/JPEG image viewer**, **SHA-256** hashing, and a token-authenticated **LAN control API (`:8131`)** for seamless integration with **`ps5-init`**.
+
+## What's New in v0.3.0
+
+- **10-Foot TV UI Overhaul**: larger TV-readable typography with bundled **Liberation Sans Bold**, optically centered text, luminous focus-ring cards, 12 spacious rows per pane, focused item inspector strip in the footer, framed progress bars, safe-zone clamping across every modal (`0/16/24/32/48/64 px` overscan), and a categorized 2-column **Actions & Tools** menu grid.
+- **Authentic PS5 DualSense Glyphs**: 4×4 supersampled anti-aliased SDF textures for `×` (Cross), `○` (Circle), `□` (Square), `△` (Triangle), arched `L1`/`R1` bumpers, tapered `L2`/`R2` triggers, oval `Options` (`≡`), and segmented PlayStation D-Pad (`All`, `L/R`, `U/D`), replacing ASCII hints across the footer and every modal.
+- **Distinct `L1` / `R1` Navigation**: `L1` selects the left pane / column and previous TorBox tab; `R1` selects the right pane / column and next TorBox tab (`[` / `]` on desktop keyboard, `Tab` toggles).
 
 ## What's New in v0.2.0
 
@@ -28,12 +34,12 @@ A native **PlayStation 5** (and Linux desktop) graphical dual-pane file browser 
 |---|---|---|
 | D-Pad / Left Stick | Arrow Keys | Navigate (hold to repeat) / Pan zoomed image |
 | L2 / R2 | Page Up / Page Down | Jump page |
-| Cross (`X`) | Enter | Open dir / view file (Image, Text, or Hex) / confirm |
-| Circle (`O`) | Esc / Backspace | Parent dir / close modal |
-| Square (`[]`) | Space | Select item / Hex-Text toggle / Fit-100% image / Zip download in TorBox / Cancel job |
-| Triangle (`/\`) | `M` | Actions & TorBox menu / Refresh TorBox / Clear finished jobs |
-| L1 / R1 | Tab | Switch pane / TorBox tab / OSK Shift |
-| Options | `P` / `O` | FTP Server & Storage Quick-Jump |
+| Cross (`×`) | Enter | Open dir / view file (Image, Text, or Hex) / confirm |
+| Circle (`○`) | Esc / Backspace | Parent dir / close modal |
+| Square (`□`) | Space | Select item / Hex-Text toggle / Fit-100% image / Zip download in TorBox / Cancel job |
+| Triangle (`△`) | `M` | Actions & Tools menu / Refresh TorBox / Clear finished jobs |
+| L1 / R1 | `[` / `]` (or Tab) | Left / Right pane or column / TorBox tab / OSK Shift |
+| Options (`≡`) | `P` / `O` | FTP Server & Storage Quick-Jump |
 | — | `F` | Quick toggle FTP server ON/OFF |
 | — | `Q` | Quit |
 

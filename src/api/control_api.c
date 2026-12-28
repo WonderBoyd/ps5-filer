@@ -227,7 +227,7 @@ static void handle_client(ControlApi *api, int fd) {
         pthread_mutex_unlock(&api->mu);
         struct json_object *o = json_object_new_object();
         json_object_object_add(o, "service", json_object_new_string("ps5filer"));
-        json_object_object_add(o, "version", json_object_new_string("0.2.0"));
+        json_object_object_add(o, "version", json_object_new_string("0.3.0"));
         json_object_object_add(o, "configured", json_object_new_boolean(configured));
         json_object_object_add(o, "ftp_running", json_object_new_boolean(ftp_running));
         json_object_object_add(o, "ftp_port", json_object_new_int((int)ftp_port));

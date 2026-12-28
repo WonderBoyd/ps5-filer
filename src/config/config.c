@@ -17,7 +17,7 @@
 #include "platform/platform.h"
 
 int config_clamp_overscan(int px) {
-    static const int kAllowed[] = {0, 16, 24, 32, 48};
+    static const int kAllowed[] = {0, 16, 24, 32, 48, 64};
     int best = 0;
     int best_diff = 10000;
     for (size_t i = 0; i < sizeof(kAllowed) / sizeof(kAllowed[0]); i++) {

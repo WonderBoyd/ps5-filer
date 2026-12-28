@@ -16,6 +16,8 @@ typedef enum UiAction {
     ACT_BACK,
     ACT_MARK,
     ACT_MENU,
+    ACT_L1,
+    ACT_R1,
     ACT_SWITCH_PANE,
     ACT_OPTIONS,
     ACT_TOGGLE_FTP,

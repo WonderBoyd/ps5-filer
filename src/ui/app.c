@@ -373,7 +373,7 @@ static void open_props(AppState *app, uint32_t now_ms) {
     if (e->is_dir) {
         snprintf(app->props.sha256, sizeof(app->props.sha256), "(not applicable for directory)");
     } else {
-        snprintf(app->props.sha256, sizeof(app->props.sha256), "Press [X] to compute SHA-256");
+        snprintf(app->props.sha256, sizeof(app->props.sha256), "Not computed yet");
     }
     app->modal = MODAL_PROPS;
 }
@@ -854,6 +854,7 @@ static void execute_menu_item(AppState *app, SDL_Renderer *renderer, int item, u
     case MENU_TRANSFERS:
         poll_state(app, now_ms, true);
         app->transfers_cursor = 0;
+        app->transfers_scroll = 0;
         app->modal = MODAL_TRANSFERS;
         break;
     case MENU_SETTINGS:
@@ -930,6 +931,8 @@ static void handle_browser_action(AppState *app, SDL_Renderer *renderer, UiActio
         break;
     case ACT_LEFT: app->active_pane = 0; break;
     case ACT_RIGHT: app->active_pane = 1; break;
+    case ACT_L1: app->active_pane = 0; break;
+    case ACT_R1: app->active_pane = 1; break;
     case ACT_SWITCH_PANE: app->active_pane = 1 - app->active_pane; break;
     case ACT_CONFIRM:
         if (p->cursor < p->list.count) {
@@ -995,17 +998,33 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
         handle_browser_action(app, renderer, act, now_ms);
         break;
 
-    case MODAL_MENU:
-        if (act == ACT_UP) app->menu_cursor = (app->menu_cursor + MENU_COUNT - 1) % MENU_COUNT;
-        else if (act == ACT_DOWN) app->menu_cursor = (app->menu_cursor + 1) % MENU_COUNT;
-        else if (act == ACT_CONFIRM) execute_menu_item(app, renderer, app->menu_cursor, now_ms);
-        else if (act == ACT_BACK || act == ACT_MENU) app->modal = MODAL_NONE;
-        if (app->menu_cursor < app->menu_scroll) app->menu_scroll = app->menu_cursor;
-        if (app->menu_cursor >= app->menu_scroll + 13) app->menu_scroll = app->menu_cursor - 12;
+    case MODAL_MENU: {
+        int col = app->menu_cursor / 9;
+        int row = app->menu_cursor % 9;
+        if (act == ACT_UP) {
+            row = (row + 8) % 9;
+            app->menu_cursor = col * 9 + row;
+        } else if (act == ACT_DOWN) {
+            row = (row + 1) % 9;
+            app->menu_cursor = col * 9 + row;
+        } else if (act == ACT_LEFT || act == ACT_L1) {
+            app->menu_cursor = row;
+        } else if (act == ACT_RIGHT || act == ACT_R1) {
+            app->menu_cursor = 9 + row;
+        } else if (act == ACT_SWITCH_PANE) {
+            app->menu_cursor = (col == 0) ? (9 + row) : row;
+        } else if (act == ACT_CONFIRM) {
+            execute_menu_item(app, renderer, app->menu_cursor, now_ms);
+        } else if (act == ACT_BACK || act == ACT_MENU) {
+            app->modal = MODAL_NONE;
+        }
         break;
+    }
 
     case MODAL_FTP_PLACES:
-        if (act == ACT_LEFT || act == ACT_RIGHT || act == ACT_SWITCH_PANE) app->ftp_panel_focus = 1 - app->ftp_panel_focus;
+        if (act == ACT_L1) app->ftp_panel_focus = 0;
+        else if (act == ACT_R1) app->ftp_panel_focus = 1;
+        else if (act == ACT_LEFT || act == ACT_RIGHT || act == ACT_SWITCH_PANE) app->ftp_panel_focus = 1 - app->ftp_panel_focus;
         else if (act == ACT_MARK || act == ACT_TOGGLE_FTP) toggle_ftp_server(app, now_ms);
         else if (act == ACT_UP) {
             if (app->ftp_panel_focus == 0 && app->bookmark_count > 0)
@@ -1047,7 +1066,7 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
         break;
 
     case MODAL_CONFIRM:
-        if (act == ACT_LEFT || act == ACT_RIGHT || act == ACT_SWITCH_PANE) app->confirm_cursor = 1 - app->confirm_cursor;
+        if (act == ACT_LEFT || act == ACT_RIGHT || act == ACT_SWITCH_PANE || act == ACT_L1 || act == ACT_R1) app->confirm_cursor = 1 - app->confirm_cursor;
         else if (act == ACT_BACK) app->modal = MODAL_NONE;
         else if (act == ACT_CONFIRM) {
             app->modal = MODAL_NONE;
@@ -1073,7 +1092,7 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
         } else if (act == ACT_RIGHT) {
             int cols = osk_col_count(app->osk.row);
             app->osk.col = (app->osk.col + 1) % cols;
-        } else if (act == ACT_SWITCH_PANE) {
+        } else if (act == ACT_SWITCH_PANE || act == ACT_L1 || act == ACT_R1) {
             app->osk.shift = !app->osk.shift;
         } else if (act == ACT_MARK) {
             app_handle_osk_backspace(app);
@@ -1128,9 +1147,9 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
         if (act == ACT_BACK) {
             if (app->tb.picking_file) app->tb.picking_file = false;
             else app->modal = MODAL_NONE;
-        } else if (act == ACT_SWITCH_PANE || act == ACT_LEFT || act == ACT_RIGHT) {
+        } else if (act == ACT_SWITCH_PANE || act == ACT_LEFT || act == ACT_RIGHT || act == ACT_L1 || act == ACT_R1) {
             if (!app->tb.picking_file) {
-                int dir = (act == ACT_LEFT) ? -1 : 1;
+                int dir = (act == ACT_LEFT || act == ACT_L1) ? -1 : 1;
                 app->tb.kind = (TorboxKind)(((int)app->tb.kind + 3 + dir) % 3);
                 app->tb.item_cursor = 0;
                 app->tb.item_scroll = 0;
@@ -1152,10 +1171,10 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
             if (app->tb.picking_file && app->tb.item_cursor < cur->count) {
                 TorboxItem *it = &cur->items[app->tb.item_cursor];
                 if (app->tb.file_cursor + 1 < it->file_count) app->tb.file_cursor++;
-                if (app->tb.file_cursor >= app->tb.file_scroll + 11) app->tb.file_scroll = app->tb.file_cursor - 10;
+                if (app->tb.file_cursor >= app->tb.file_scroll + 7) app->tb.file_scroll = app->tb.file_cursor - 6;
             } else if (app->tb.item_cursor + 1 < cur->count) {
                 app->tb.item_cursor++;
-                if (app->tb.item_cursor >= app->tb.item_scroll + 11) app->tb.item_scroll = app->tb.item_cursor - 10;
+                if (app->tb.item_cursor >= app->tb.item_scroll + 8) app->tb.item_scroll = app->tb.item_cursor - 7;
             }
         } else if (act == ACT_MARK && !app->tb.picking_file && app->tb.item_cursor < cur->count) {
             // Queue full item as ZIP
@@ -1209,14 +1228,19 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
 
     case MODAL_TRANSFERS:
         if (act == ACT_BACK) app->modal = MODAL_NONE;
-        else if (act == ACT_UP && app->transfers_cursor > 0) app->transfers_cursor--;
-        else if (act == ACT_DOWN && app->transfers_cursor + 1 < app->job_count) app->transfers_cursor++;
-        else if (act == ACT_MARK && app->transfers_cursor < app->job_count) {
+        else if (act == ACT_UP && app->transfers_cursor > 0) {
+            app->transfers_cursor--;
+            if (app->transfers_cursor < app->transfers_scroll) app->transfers_scroll = app->transfers_cursor;
+        } else if (act == ACT_DOWN && app->transfers_cursor + 1 < app->job_count) {
+            app->transfers_cursor++;
+            if (app->transfers_cursor >= app->transfers_scroll + 6) app->transfers_scroll = app->transfers_cursor - 5;
+        } else if (act == ACT_MARK && app->transfers_cursor < app->job_count) {
             job_queue_cancel(app->jobs, app->job_items[app->transfers_cursor].id);
             poll_state(app, now_ms, true);
         } else if (act == ACT_MENU) {
             job_queue_clear_finished(app->jobs);
             app->transfers_cursor = 0;
+            app->transfers_scroll = 0;
             poll_state(app, now_ms, true);
         }
         break;
@@ -1233,7 +1257,7 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
         break;
 
     case MODAL_SETTINGS: {
-        static const int kOverscans[] = {0, 16, 24, 32, 48};
+        static const int kOverscans[] = {0, 16, 24, 32, 48, 64};
         const int kRows = 6;
         if (act == ACT_BACK) app->modal = MODAL_NONE;
         else if (act == ACT_UP) app->settings_cursor = (app->settings_cursor + kRows - 1) % kRows;
@@ -1247,8 +1271,8 @@ void app_handle_action(AppState *app, SDL_Renderer *renderer, UiAction act, uint
                 break;
             case 1: { // Overscan
                 int cur_i = 0;
-                for (int i = 0; i < 5; i++) if (kOverscans[i] == app->config.overscan_px) cur_i = i;
-                app->config.overscan_px = kOverscans[(cur_i + 5 + dir) % 5];
+                for (int i = 0; i < 6; i++) if (kOverscans[i] == app->config.overscan_px) cur_i = i;
+                app->config.overscan_px = kOverscans[(cur_i + 6 + dir) % 6];
                 save_config_quiet(app);
                 break;
             }
@@ -1280,7 +1304,7 @@ void app_setup_screenshot_scene(AppState *app, SDL_Renderer *renderer, const cha
             app->panes[0].list.items[2].selected = true;
             app->panes[0].cursor = 1;
         }
-        app_set_status(app, false, now_ms, "PS5Filer v0.2.0 ready - TorBox & Control API :%u online",
+        app_set_status(app, false, now_ms, "PS5Filer v0.3.0 ready - TorBox & Control API :%u online",
                        app->api ? control_api_get_port(app->api) : 8131);
     } else if (strcmp(scene, "oled") == 0) {
         app->config.theme_id = 1;
@@ -1367,7 +1391,7 @@ void app_setup_screenshot_scene(AppState *app, SDL_Renderer *renderer, const cha
         }
     } else if (strcmp(scene, "viewer") == 0) {
         if (!app->viewer.buf) app->viewer.buf = malloc(VIEWER_MAX_BYTES);
-        const char *sample = "PS5Filer v0.2.0 - Text/Hex/Image Viewer\n\nTorBox, Libarchive, SHA-256, Themes, Overscan!\n";
+        const char *sample = "PS5Filer v0.3.0 - Text/Hex/Image Viewer\n\nTorBox, Libarchive, SHA-256, Themes, Overscan!\n";
         size_t slen = strlen(sample);
         memcpy(app->viewer.buf, sample, slen);
         snprintf(app->viewer.title, sizeof(app->viewer.title), "README_PREVIEW.txt");
