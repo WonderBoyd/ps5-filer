@@ -18,6 +18,11 @@ find_package(Threads REQUIRED)
 
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
+pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
+pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
+pkg_check_modules(LIBARCHIVE REQUIRED IMPORTED_TARGET libarchive)
+pkg_check_modules(LIBPNG REQUIRED IMPORTED_TARGET libpng)
+pkg_check_modules(LIBJPEG REQUIRED IMPORTED_TARGET libjpeg)
 
 set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${GENERATED_DIR}")
@@ -53,13 +58,34 @@ embed_font(
     FONT_MONO_H
 )
 
+embed_font(
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/cacert.pem"
+    "embedded_cacert"
+    "g_cacert_pem_data"
+    CACERT_C
+    CACERT_H
+)
+
 add_library(ps5filer_core STATIC
     src/platform/platform.c
+    src/config/config.c
     src/fs/fs_ops.c
+    src/fs/sha256.c
+    src/fs/archive.c
     src/ftp/ftp_server.c
+    "${CACERT_C}"
+    "${CACERT_H}"
 )
-target_include_directories(ps5filer_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(ps5filer_core PUBLIC Threads::Threads)
+target_include_directories(ps5filer_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${GENERATED_DIR}"
+)
+target_link_libraries(ps5filer_core PUBLIC
+    PkgConfig::CURL
+    PkgConfig::JSONC
+    PkgConfig::LIBARCHIVE
+    Threads::Threads
+)
 if(IS_PS5_TARGET)
     target_compile_definitions(ps5filer_core PUBLIC PS5FILER_PS5=1)
     target_link_libraries(ps5filer_core PUBLIC kernel_sys)
@@ -86,6 +112,8 @@ target_link_libraries(ps5filer PRIVATE
     ps5filer_core
     PkgConfig::SDL2
     PkgConfig::FREETYPE
+    PkgConfig::LIBPNG
+    PkgConfig::LIBJPEG
     Threads::Threads
     m
 )
@@ -104,5 +132,9 @@ else()
         add_executable(test_ftp_server tests/test_ftp_server.c)
         target_link_libraries(test_ftp_server PRIVATE ps5filer_core)
         add_test(NAME test_ftp_server COMMAND test_ftp_server)
+
+        add_executable(test_config_archive tests/test_config_archive.c)
+        target_link_libraries(test_config_archive PRIVATE ps5filer_core)
+        add_test(NAME test_config_archive COMMAND test_config_archive)
     endif()
 endif()
