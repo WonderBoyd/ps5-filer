@@ -186,7 +186,7 @@ static void run_job(JobQueue *q, JobSlot *slot) {
         pthread_mutex_unlock(&q->mu);
 
         if (!mkdir_p_0755(tb.dest_dir)) {
-            snprintf(err, sizeof(err), "Cannot create %.180s: %.60s", tb.dest_dir, strerror(errno));
+            snprintf(err, sizeof(err), "Cannot create %.170s: %.60s", tb.dest_dir, strerror(errno));
             break;
         }
 

@@ -1,106 +1,66 @@
-# PS5Filer
+# PS5Filer (v0.2.0)
 
-A native **PlayStation 5** (and Linux desktop) graphical dual-pane file browser with a built-in multi-client FTP server, written in C11 using **SDL2** and **FreeType2**.
+A native **PlayStation 5** (and Linux desktop) graphical dual-pane file browser with a built-in multi-client FTP server, **TorBox v1 cloud downloader**, sequential background transfer queue, safe **libarchive** extraction, **PNG/JPEG image viewer**, **SHA-256** hashing, and a token-authenticated **LAN control API (`:8131`)** for seamless integration with **`ps5-init`**.
 
-Targets the [`ps5-payload-dev/sdk`](https://github.com/ps5-payload-dev/sdk) + [PacBrew](https://github.com/ps5-payload-dev/pacbrew-repo) ecosystem for jailbroken PS5 consoles, and compiles natively on Linux for fast local testing and UI iteration.
+## What's New in v0.2.0
 
-## Features
+- **TorBox v1 HTTPS Integration**: browse **Torrents / Usenet / WebDL**, pick individual files or full `.zip` bundles, add `.torrent` files directly from PS5, and download straight to the active pane with HTTP Range `.part` resume and disk-space pre-checks. Uses a build-time embedded Mozilla TLS CA bundle (`CURLOPT_CAINFO_BLOB`).
+- **Sequential Background Transfer Queue**: Copy, Move, Delete, Extract Archive, SHA-256, and TorBox downloads execute strictly sequentially on a worker thread with live MB/s, ETA, progress bar HUD in the footer, and cancel support.
+- **Safe Archive Extraction (`libarchive`)**: supports `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`, `.tar.xz`, `.tar.zst` with zip-slip path-traversal and symlink/hardlink rejection. Auto-extracts TorBox archives by default and removes the archive only after clean verified extraction (configurable).
+- **TV UI Polish & Themes**: **Midnight Blue**, **OLED Pure Black**, and **Classic Gray** themes; configurable TV overscan safe-zone (`0/16/24/32/48 px`); color-coded file-type badges (`DIR`, `LNK`, `ELF`, `PKG`, `ARC`, `IMG`, `TOR`, `TXT`, `BIN`); quick pane filter; File Properties & background SHA-256 modal; built-in **PNG/JPEG** image viewer (Fit / 100% zoom + pan).
+- **Persistent Config & Token-Auth LAN Control API (`:8131`)**: stores settings in `/data/ps5filer/config.json` (`0600`). `ps5-init` automatically provisions a Bearer token, syncs your TorBox API key and defaults over FTP, launches PS5Filer on `:9021` if needed, queues TorBox downloads remotely, and displays live transfer progress on your phone/browser.
+- **Automatic FTP Port Fallback**: binds to port `2121`, automatically falling back to `2122` when `nexHEN-PS5.elf` already holds port `2121`.
 
-- **Dual-pane file browser** rendered at 1920×1080 (scales cleanly to resizable desktop windows)
-  - Multi-selection, recursive copy/move (cross-filesystem safe with `EXDEV` fallback), delete with confirmation, rename, and new folder creation
-  - Self-copy/move protection and `/` root deletion safety guard
-  - Directories-first sorting by **Name**, **Size**, or **Modified Date**
-  - Optional hidden file toggle and live `statvfs` disk free/total bars
-  - Embedded **Liberation Sans** & **Liberation Mono** fonts rendered via FreeType2 (zero external font files required on PS5)
-- **Built-in multi-client FTP server** (default port `2121`, runs in background threads)
-  - Anonymous login (accepts any username/password)
-  - Supports `PASV`, `PORT`, `LIST`, `NLST`, `MLSD`, `SIZE`, `REST`, `RETR`, `STOR`, `APPE`, `DELE`, `MKD`, `RMD`, `RNFR`/`RNTO`, `SITE CHMOD`, `SYST`, `FEAT`, `PWD`, `CWD`, `CDUP`, `TYPE`, `NOOP`, `QUIT`
-  - Live client counter, TX/RX byte totals, scrolling activity log, and Start/Stop/Restart controls
-  - Automatic refresh of both panes whenever FTP uploads/modifications occur
-- **Built-in Text / Hex+ASCII file viewer** (up to 64 KB preview, auto-detects binary files)
-- **On-Screen Keyboard (OSK)** navigable via DualSense D-Pad / Left Stick (plus direct desktop keyboard typing)
-- **Storage Quick-Jump bookmarks** (`/`, `/data`, `/data/homebrew`, `/mnt/usb0`, `/mnt/usb1`, `/mnt/ext0`, `/user`, `/system_ex` on PS5)
-- **PS5 native integration**: elevates `ucred` authid for device/system access, shows detected PS5 firmware version, sends native toast notification with FTP IP/port on startup, and packages cleanly for `websrv`
+## LAN Control API (`:8131`)
+
+| Endpoint | Auth | Purpose |
+|---|---|---|
+| `GET /api/ping` | None | Liveness check (`service`, `version`, `configured`, `ftp_running`, `ftp_port`) |
+| `GET /api/status` | Bearer | System info, IP, FTP state, queue counts, disk free/total |
+| `GET /api/queue` | Bearer | Active/queued/recent jobs with bytes, speed, and ETA |
+| `POST /api/queue/torbox` | Bearer | Queue a TorBox download (`kind`, `item_id`, `file_id`, `zip_link`, `filename`, `dest_dir`, `auto_extract`, `delete_after_extract`) |
+| `POST /api/queue/cancel` | Bearer | Cancel a specific job (`job_id`) or active job |
+| `POST /api/config/reload` | Bearer | Reload `/data/ps5filer/config.json` live |
 
 ## Controls
 
 | DualSense | Desktop Keyboard | Action |
 |---|---|---|
-| D-Pad / Left Stick | Arrow Keys | Navigate (hold to repeat) |
+| D-Pad / Left Stick | Arrow Keys | Navigate (hold to repeat) / Pan zoomed image |
 | L2 / R2 | Page Up / Page Down | Jump page |
-| Cross (`X`) | Enter | Open directory / view file / confirm |
-| Circle (`O`) | Esc / Backspace | Parent directory / close modal |
-| Square (`[]`) | Space | Mark/unmark item (or toggle Hex/Text in viewer, FTP in panel) |
-| Triangle (`/\`) | `M` | Open Actions menu |
-| L1 / R1 | Tab | Switch active pane (or Shift in OSK) |
-| Options | `P` / `O` | Storage Quick-Jump & FTP Server panel |
+| Cross (`X`) | Enter | Open dir / view file (Image, Text, or Hex) / confirm |
+| Circle (`O`) | Esc / Backspace | Parent dir / close modal |
+| Square (`[]`) | Space | Select item / Hex-Text toggle / Fit-100% image / Zip download in TorBox / Cancel job |
+| Triangle (`/\`) | `M` | Actions & TorBox menu / Refresh TorBox / Clear finished jobs |
+| L1 / R1 | Tab | Switch pane / TorBox tab / OSK Shift |
+| Options | `P` / `O` | FTP Server & Storage Quick-Jump |
 | — | `F` | Quick toggle FTP server ON/OFF |
 | — | `Q` | Quit |
-
-## Deploying to a Jailbroken PS5
-
-Download the latest build artifacts from **GitHub Actions** (`ps5filer-elf` or `PS5Filer-websrv.zip`), or build from source.
-
-### Option 1: Launch via `elfldr` (port 9021)
-
-```bash
-PS5_HOST=<your-ps5-ip> ./scripts/deploy_ps5.sh build-ps5/ps5filer.elf
-```
-
-Or directly with `nc` / `socat`:
-
-```bash
-nc -q 0 <your-ps5-ip> 9021 < ps5filer.elf
-```
-
-### Option 2: Install in `ps5-payload-websrv`
-
-Unzip `PS5Filer-websrv.zip` to `/data/homebrew/` on your PS5 so the layout is:
-
-```
-/data/homebrew/PS5Filer/
-  eboot.elf
-  homebrew.js
-  sce_sys/icon0.png
-```
 
 ## Building from Source
 
 ### Linux Desktop
 
-Requires `cmake`, `pkg-config`, `libsdl2-dev` (or `sdl2`), `libfreetype-dev` (or `freetype2`), and `python3`.
-
 ```bash
+sudo apt install cmake pkg-config libsdl2-dev libfreetype-dev libcurl4-openssl-dev libjson-c-dev libarchive-dev libpng-dev libjpeg-dev python3
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
-./build/ps5filer --root /tmp --ftp-port 2121
 ```
 
-Optional CLI flags:
-- `--root <dir>` — starting directory (and virtual jail root for the FTP server)
-- `--ftp-port <port>` — FTP listen port (default `2121`, `0` for OS-assigned ephemeral port)
-- `--no-ftp` — start with the FTP server stopped
-- `--screenshot <out.bmp> --screenshot-scene <main|menu|ftp|osk|viewer>` — render a single frame headlessly and exit
-
 ### PlayStation 5 (`prospero-clang` + PacBrew)
-
-With [`ps5-payload-dev/pacbrew-repo`](https://github.com/ps5-payload-dev/pacbrew-repo) installed under `/opt/ps5-payload-sdk` (and `clang-18` / `lld-18`):
 
 ```bash
 /opt/ps5-payload-sdk/bin/prospero-cmake -B build-ps5 -DCMAKE_BUILD_TYPE=Release
 cmake --build build-ps5 -j
 ```
 
-## Architecture
+## Deploying to PS5
 
-- `src/platform/` — OS abstraction (network IP lookup, FW label, notifications, bookmarks, authid elevation)
-- `src/fs/` — Path normalization, directory listing/sorting, `statvfs`, recursive copy/move/delete, preview reader
-- `src/ftp/` — Multi-client POSIX socket FTP server with thread-safe stats and ring-buffer activity log
-- `src/ui/` — FreeType2 font atlas, DualSense/keyboard input handler, app state machine, and SDL2 renderer
-- `scripts/` — Build-time font embedding, PNG icon generator, and PS5 deployment script
-- `tests/` — Unit tests (`test_fs_ops`) and live loopback TCP FTP integration tests (`test_ftp_server`)
+- **Recommended (`ps5-init`)**: `ps5-init` downloads and SHA-256 verifies the latest `ps5filer.elf` release, syncs `/data/ps5filer/config.json`, backs up to `/data/nexHEN/payloads/`, and launches on demand over `:9021`.
+- **Direct (`elfldr`)**: `PS5_HOST=<your-ps5-ip> ./scripts/deploy_ps5.sh build-ps5/ps5filer.elf`
+- **`ps5-payload-websrv`**: extract `PS5Filer-websrv.zip` to `/data/homebrew/PS5Filer/`.
 
 ## License
 
-PS5Filer is licensed under **GPL-3.0**. Bundled Liberation Sans and Liberation Mono fonts are licensed under the **SIL Open Font License 1.1** (see `THIRD_PARTY_LICENSES.txt`).
+PS5Filer is licensed under **GPL-3.0**. Bundled Liberation fonts are licensed under **SIL OFL 1.1**, and the bundled TLS CA certificate store is licensed under **MPL-2.0** (see `THIRD_PARTY_LICENSES.txt`).

@@ -98,6 +98,7 @@ add_executable(ps5filer
     src/main.c
     src/ui/font.c
     src/ui/input.c
+    src/ui/image.c
     src/ui/app.c
     src/ui/render.c
     "${FONT_SANS_C}"
