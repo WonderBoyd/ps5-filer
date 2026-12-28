@@ -56,6 +56,7 @@ embed_font(
 add_library(ps5filer_core STATIC
     src/platform/platform.c
     src/fs/fs_ops.c
+    src/ftp/ftp_server.c
 )
 target_include_directories(ps5filer_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(ps5filer_core PUBLIC Threads::Threads)
@@ -95,5 +96,9 @@ else()
         add_executable(test_fs_ops tests/test_fs_ops.c)
         target_link_libraries(test_fs_ops PRIVATE ps5filer_core)
         add_test(NAME test_fs_ops COMMAND test_fs_ops)
+
+        add_executable(test_ftp_server tests/test_ftp_server.c)
+        target_link_libraries(test_ftp_server PRIVATE ps5filer_core)
+        add_test(NAME test_ftp_server COMMAND test_ftp_server)
     endif()
 endif()
