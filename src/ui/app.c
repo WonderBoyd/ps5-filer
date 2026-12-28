@@ -203,7 +203,11 @@ static void poll_ftp_state(AppState *app, uint32_t now_ms, bool force) {
     }
 }
 
-bool app_init(AppState *app, const char *override_root, uint16_t ftp_port, bool start_ftp) {
+bool app_init(AppState *app,
+              const char *override_root,
+              uint16_t ftp_port,
+              bool allow_port_fallback,
+              bool start_ftp) {
     memset(app, 0, sizeof(*app));
     app->running = true;
     app->active_pane = 0;
@@ -225,11 +229,26 @@ bool app_init(AppState *app, const char *override_root, uint16_t ftp_port, bool 
     app->ftp = ftp_server_create(ftp_port, override_root);
     if (app->ftp && start_ftp) {
         char err[256] = {0};
-        if (ftp_server_start(app->ftp, err, sizeof(err))) {
+        bool started = ftp_server_start(app->ftp, err, sizeof(err));
+        bool used_fallback = false;
+        if (!started && allow_port_fallback && ftp_port == 2121) {
+            if (ftp_server_set_port(app->ftp, 2122)) {
+                err[0] = '\0';
+                started = ftp_server_start(app->ftp, err, sizeof(err));
+                used_fallback = started;
+            }
+        }
+        if (started) {
             ftp_server_get_stats(app->ftp, &app->ftp_stats);
-            app_set_status(app, false, SDL_GetTicks(),
-                           "FTP started on ftp://%s:%u",
-                           app->ftp_stats.bind_ip, app->ftp_stats.port);
+            if (used_fallback) {
+                app_set_status(app, false, SDL_GetTicks(),
+                               "Port 2121 busy (nexHEN) - FTP running on ftp://%s:%u",
+                               app->ftp_stats.bind_ip, app->ftp_stats.port);
+            } else {
+                app_set_status(app, false, SDL_GetTicks(),
+                               "FTP started on ftp://%s:%u",
+                               app->ftp_stats.bind_ip, app->ftp_stats.port);
+            }
             if (platform_is_ps5()) {
                 char nmsg[128];
                 snprintf(nmsg, sizeof(nmsg), "FTP ready at %s:%u",

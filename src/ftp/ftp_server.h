@@ -26,6 +26,7 @@ typedef struct FtpStats {
 } FtpStats;
 
 FtpServer *ftp_server_create(uint16_t port, const char *jail_root);
+bool ftp_server_set_port(FtpServer *srv, uint16_t port);
 bool ftp_server_start(FtpServer *srv, char *err, size_t err_sz);
 void ftp_server_stop(FtpServer *srv);
 void ftp_server_destroy(FtpServer *srv);

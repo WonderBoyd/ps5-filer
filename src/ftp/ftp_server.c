@@ -1026,6 +1026,21 @@ FtpServer *ftp_server_create(uint16_t port, const char *jail_root) {
     return srv;
 }
 
+bool ftp_server_set_port(FtpServer *srv, uint16_t port) {
+    if (!srv) {
+        return false;
+    }
+    pthread_mutex_lock(&srv->mu);
+    if (srv->running) {
+        pthread_mutex_unlock(&srv->mu);
+        return false;
+    }
+    srv->requested_port = port;
+    srv->bound_port = 0;
+    pthread_mutex_unlock(&srv->mu);
+    return true;
+}
+
 bool ftp_server_start(FtpServer *srv, char *err, size_t err_sz) {
     if (!srv) {
         ftp_set_err(err, err_sz, "Server is NULL");

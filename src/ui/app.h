@@ -122,7 +122,11 @@ typedef struct AppState {
     ViewerState viewer;
 } AppState;
 
-bool app_init(AppState *app, const char *override_root, uint16_t ftp_port, bool start_ftp);
+bool app_init(AppState *app,
+              const char *override_root,
+              uint16_t ftp_port,
+              bool allow_port_fallback,
+              bool start_ftp);
 void app_shutdown(AppState *app);
 void app_set_status(AppState *app, bool is_error, uint32_t now_ms, const char *fmt, ...);
 void app_refresh_pane(AppState *app, int idx, bool preserve_cursor);

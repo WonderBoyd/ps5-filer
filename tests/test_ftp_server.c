@@ -293,12 +293,33 @@ int main(void) {
     CHECK(read_reply(c2, rep, sizeof(rep)) == 221);
     close(c2);
 
-    // Stop and restart cleanly
+    // Stop, test set_port guard and occupied-port fallback, and restart cleanly
+    CHECK(!ftp_server_set_port(srv, 0));
     ftp_server_stop(srv);
     ftp_server_get_stats(srv, &stats);
     CHECK(!stats.running);
 
+    // Occupy an ephemeral port to verify start failure and set_port recovery
+    int blocker = socket(AF_INET, SOCK_STREAM, 0);
+    CHECK(blocker >= 0);
+    struct sockaddr_in baddr;
+    memset(&baddr, 0, sizeof(baddr));
+    baddr.sin_family = AF_INET;
+    baddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    baddr.sin_port = 0;
+    CHECK(bind(blocker, (struct sockaddr *)&baddr, sizeof(baddr)) == 0);
+    CHECK(listen(blocker, 1) == 0);
+    socklen_t blen = sizeof(baddr);
+    CHECK(getsockname(blocker, (struct sockaddr *)&baddr, &blen) == 0);
+    uint16_t busy_port = ntohs(baddr.sin_port);
+    CHECK(busy_port > 0);
+
+    CHECK(ftp_server_set_port(srv, busy_port));
+    CHECK(!ftp_server_start(srv, err, sizeof(err)));
+    CHECK(ftp_server_set_port(srv, 0));
     CHECK(ftp_server_start(srv, err, sizeof(err)));
+    close(blocker);
+
     uint16_t port2 = ftp_server_get_port(srv);
     CHECK(port2 > 0);
     int c3 = tcp_connect(port2);

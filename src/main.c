@@ -36,6 +36,7 @@ int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     const char *screenshot_scene = "main";
     uint16_t ftp_port = 2121;
+    bool port_explicit = false;
     bool start_ftp = true;
 
     for (int i = 1; i < argc; i++) {
@@ -45,6 +46,7 @@ int main(int argc, char *argv[]) {
             int p = atoi(argv[++i]);
             if (p >= 0 && p <= 65535) {
                 ftp_port = (uint16_t)p;
+                port_explicit = true;
             }
         } else if (strcmp(argv[i], "--no-ftp") == 0) {
             start_ftp = false;
@@ -106,7 +108,7 @@ int main(int argc, char *argv[]) {
     input_init(&input);
 
     AppState app;
-    app_init(&app, override_root, ftp_port, start_ftp);
+    app_init(&app, override_root, ftp_port, !port_explicit, start_ftp);
 
     int exit_code = 0;
     if (screenshot_path) {
