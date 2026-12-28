@@ -53,6 +53,17 @@ embed_font(
     FONT_MONO_H
 )
 
+add_library(ps5filer_core STATIC
+    src/platform/platform.c
+    src/fs/fs_ops.c
+)
+target_include_directories(ps5filer_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(ps5filer_core PUBLIC Threads::Threads)
+if(IS_PS5_TARGET)
+    target_compile_definitions(ps5filer_core PUBLIC PS5FILER_PS5=1)
+    target_link_libraries(ps5filer_core PUBLIC kernel_sys)
+endif()
+
 add_executable(ps5filer
     src/main.c
     "${FONT_SANS_C}"
@@ -67,16 +78,22 @@ target_include_directories(ps5filer PRIVATE
 )
 
 target_link_libraries(ps5filer PRIVATE
+    ps5filer_core
     PkgConfig::SDL2
     PkgConfig::FREETYPE
     Threads::Threads
+    m
 )
 
 if(IS_PS5_TARGET)
     set_target_properties(ps5filer PROPERTIES OUTPUT_NAME "ps5filer.elf")
     target_compile_definitions(ps5filer PRIVATE PS5FILER_PS5=1)
-    target_link_libraries(ps5filer PRIVATE kernel_sys m)
+    target_link_libraries(ps5filer PRIVATE kernel_sys)
 else()
-    target_link_libraries(ps5filer PRIVATE m)
     include(CTest)
+    if(BUILD_TESTING)
+        add_executable(test_fs_ops tests/test_fs_ops.c)
+        target_link_libraries(test_fs_ops PRIVATE ps5filer_core)
+        add_test(NAME test_fs_ops COMMAND test_fs_ops)
+    endif()
 endif()
