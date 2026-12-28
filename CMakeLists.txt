@@ -73,6 +73,9 @@ add_library(ps5filer_core STATIC
     src/fs/sha256.c
     src/fs/archive.c
     src/ftp/ftp_server.c
+    src/torbox/torbox.c
+    src/jobs/job_queue.c
+    src/api/control_api.c
     "${CACERT_C}"
     "${CACERT_H}"
 )
@@ -136,5 +139,9 @@ else()
         add_executable(test_config_archive tests/test_config_archive.c)
         target_link_libraries(test_config_archive PRIVATE ps5filer_core)
         add_test(NAME test_config_archive COMMAND test_config_archive)
+
+        add_executable(test_torbox_and_api tests/test_torbox_and_api.c)
+        target_link_libraries(test_torbox_and_api PRIVATE ps5filer_core)
+        add_test(NAME test_torbox_and_api COMMAND test_torbox_and_api)
     endif()
 endif()
